@@ -260,7 +260,7 @@ class Dashboard:
         for spine in ax2.spines.values():
             spine.set_color("#3a4a7a")
 
-        ax.set_title("Multi-year Investment Plan: DP-optimal vs equal-split", color="#e8eef9")
+        ax.set_title("Multi-year Investment Plan (3D Knapsack): DP vs equal-split", color="#e8eef9")
         ax.set_xlabel("Year", color="#9fb1d6")
         ax.set_ylabel("Spend per dept", color="#9fb1d6")
         ax.tick_params(colors="#9fb1d6")

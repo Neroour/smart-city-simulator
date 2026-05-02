@@ -1,7 +1,8 @@
 """Resource Allocation subsystem.
 
 Algorithms used:
- - DP + 0/1 Knapsack: multi-year budget allocation across 5 departments
+ - Multi-dimensional DP + 0/1 Knapsack: multi-year budget allocation across
+   5 departments with three resource constraints (budget, personnel, equipment).
  - Compares DP-optimal plan against an equal-split baseline (for the
    stacked-area-chart deliverable).
 """
@@ -20,6 +21,8 @@ DEPARTMENTS = ["Transport", "Utilities", "Emergency", "Waste", "Admin"]
 class ResourcesSubsystem:
     rng: random.Random
     yearly_budget: int = 100
+    yearly_personnel: int = 60      # staff-hour cap per year
+    yearly_equipment: int = 40      # equipment-unit cap per year
     years: int = 5
     plan: List[Dict[str, float]] = field(default_factory=list)
     baseline: List[Dict[str, float]] = field(default_factory=list)
@@ -31,15 +34,19 @@ class ResourcesSubsystem:
         for y in range(self.years):
             year_items: List[Investment] = []
             for dept in DEPARTMENTS:
-                # 3 candidate investments per dept per year
+                # 3 candidate investments per dept per year, each consuming
+                # budget, personnel, AND equipment (multi-dimensional).
                 for _ in range(3):
-                    cost = self.rng.randint(15, 45)
+                    cost = self.rng.randint(10, 35)
+                    personnel = self.rng.randint(5, 20)
+                    equipment = self.rng.randint(3, 15)
                     val = round(self.rng.uniform(8, 30), 2)
                     roi = round(self.rng.uniform(0.85, 0.97), 3)  # cost discount factor
-                    year_items.append(Investment(dept, cost, val, roi))
+                    year_items.append(Investment(dept, cost, personnel, equipment, val, roi))
             candidates_by_year.append(year_items)
         self.plan_value, self.plan = multi_year_dp(
-            self.yearly_budget, self.years, candidates_by_year
+            self.yearly_budget, self.yearly_personnel, self.yearly_equipment,
+            self.years, candidates_by_year,
         )
         # Equal-split baseline: divide budget evenly across departments,
         # no DP optimization.
@@ -89,6 +96,9 @@ class ResourcesSubsystem:
             "utilization_pct": round(self.utilization, 1),
             "years": self.years,
             "yearly_budget": self.yearly_budget,
+            "yearly_personnel": self.yearly_personnel,
+            "yearly_equipment": self.yearly_equipment,
+            "knapsack_dimensions": "budget × personnel × equipment (3D)",
         }
 
     def on_event(self, event) -> None:

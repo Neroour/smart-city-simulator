@@ -60,7 +60,7 @@ smart_city/
 | 2 | **Kruskal's MST** | Utilities | run on same graph; cost MUST equal Prim's |
 | 3 | **Dijkstra** | Transportation, Emergency, Waste | three independent graphs; recomputes on closure |
 | 4 | **Dynamic Programming** | Resources | multi-year planning across 5 depts |
-| 5 | **0/1 Knapsack** | Resources | per-year investment selection |
+| 5 | **0/1 Knapsack (3D)** | Resources | multi-dimensional: budget × personnel × equipment |
 | 6 | **Bin Packing (DP-optimal)** | Transport, Waste | overnight benchmark fleet sizing |
 | 7 | **Bin Packing (FFD/BFD greedy)** | Transport, Waste | real-time fleet sizing |
 | 8 | **Greedy (nearest-unit, LQF)** | Emergency, Transport | dispatcher + traffic priorities |

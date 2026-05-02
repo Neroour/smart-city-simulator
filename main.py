@@ -19,7 +19,7 @@ Algorithms covered (all 8 categories from the spec)
  2. Kruskal's MST          utilities subsystem (cross-check)
  3. Dijkstra               transportation, emergency, waste (parallel)
  4. Dynamic Programming    resources (multi-year budget)
- 5. 0/1 Knapsack           resources (per-year spend selection)
+ 5. 0/1 Knapsack (3D)      resources (budget × personnel × equipment)
  6. Bin Packing            transportation (buses), waste (trucks)
  7. Greedy (FFD/BFD)       transportation, waste (real-time fleet)
  8. Greedy (nearest-unit)  emergency dispatch
