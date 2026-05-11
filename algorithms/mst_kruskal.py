@@ -14,12 +14,22 @@ class _DSU:
         self.rank = {x: 0 for x in items}
 
     def find(self, x):
+        """Finds the root representative of the set containing x.
+        
+        Uses path compression to flatten the tree structure.
+        Time Complexity: O(α(V)) where α is the inverse Ackermann function (effectively O(1)).
+        """
         while self.parent[x] != x:
             self.parent[x] = self.parent[self.parent[x]]  # path compression
             x = self.parent[x]
         return x
 
     def union(self, a, b) -> bool:
+        """Unites the sets containing a and b using rank-based merging.
+        
+        Time Complexity: O(α(V)) amortized.
+        Returns True if a successful merge happened, False if they were already in the same set.
+        """
         ra, rb = self.find(a), self.find(b)
         if ra == rb:
             return False
@@ -32,7 +42,13 @@ class _DSU:
 
 
 def kruskal_mst(graph: Graph) -> Tuple[List[int], float]:
-    """Return (edge_indices_in_MST, total_cost). O(E log E)."""
+    """Computes the Minimum Spanning Tree using Kruskal's algorithm and a Disjoint Set Union.
+    
+    Time Complexity: O(E log E) dominated by sorting the edges.
+    
+    Returns:
+        (edge_indices_in_MST, total_cost): The edge IDs included in the MST and their combined weight.
+    """
     dsu = _DSU(graph.nodes.keys())
     sorted_edges = sorted(
         (i for i in range(graph.edge_count()) if not graph.edges[i].closed),

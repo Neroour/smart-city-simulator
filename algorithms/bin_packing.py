@@ -12,7 +12,11 @@ from typing import List, Tuple
 
 
 def first_fit_decreasing(items: List[float], capacity: float) -> List[List[float]]:
-    """Greedy FFD bin packing. O(n^2). Strong real-world heuristic."""
+    """Greedy First-Fit-Decreasing (FFD) bin packing heuristic.
+    
+    Time Complexity: O(N log N + N^2) where N is len(items). 
+    Sorting takes O(N log N). In the worst case, checking items against existing bins takes O(N^2).
+    """
     bins: List[List[float]] = []
     bin_loads: List[float] = []
     for item in sorted(items, reverse=True):
@@ -30,7 +34,11 @@ def first_fit_decreasing(items: List[float], capacity: float) -> List[List[float
 
 
 def best_fit_decreasing(items: List[float], capacity: float) -> List[List[float]]:
-    """Greedy BFD — usually matches or beats FFD slightly."""
+    """Greedy Best-Fit-Decreasing (BFD) bin packing heuristic.
+    
+    Time Complexity: O(N log N + N^2) where N is len(items).
+    Sorting takes O(N log N). Finding the tightest fit for each item takes O(N) per item, yielding O(N^2) total.
+    """
     bins: List[List[float]] = []
     bin_loads: List[float] = []
     for item in sorted(items, reverse=True):
@@ -51,10 +59,12 @@ def best_fit_decreasing(items: List[float], capacity: float) -> List[List[float]
 
 
 def dp_optimal_bin_count(items: List[int], capacity: int) -> int:
-    """DP for the *minimum number of bins* — exact only for small instances.
-
-    Uses bitmask DP over subsets when n <= 16. Falls back to BFD otherwise so
-    the simulator never stalls.
+    """Dynamic Programming to find the absolute minimum number of bins.
+    
+    Uses bitmask DP over subsets. Only exact for small instances (N <= 16).
+    Falls back to BFD otherwise to prevent the simulator from stalling.
+    
+    Time Complexity: O(3^N) worst-case submask enumeration, where N is len(items).
     """
     n = len(items)
     if n == 0:
@@ -95,7 +105,10 @@ def dp_optimal_bin_count(items: List[int], capacity: int) -> int:
 
 
 def fleet_comparison(items: List[float], capacity: float) -> Tuple[int, int]:
-    """Return (greedy_bins, dp_optimal_bins) for the dashboard comparison."""
+    """Return (greedy_bins, dp_optimal_bins) for the dashboard comparison.
+    
+    Time Complexity: O(3^N) bounded by the DP step, but practically O(N log N + N^2) for N > 16.
+    """
     greedy = len(first_fit_decreasing(items, capacity))
     int_items = [int(round(x)) for x in items]
     optimal = dp_optimal_bin_count(int_items, int(capacity))

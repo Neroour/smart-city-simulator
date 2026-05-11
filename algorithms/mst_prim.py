@@ -10,7 +10,14 @@ from .graph import Graph, Node
 
 
 def prim_mst(graph: Graph, start: Node | None = None) -> Tuple[List[int], float]:
-    """Return (edge_indices_in_MST, total_cost). O((V+E) log V)."""
+    """Computes the Minimum Spanning Tree using Prim's algorithm with a priority queue.
+    
+    Time Complexity: O((V + E) log V) where V is vertices and E is edges. Every edge is 
+    pushed and popped from the heap at most once.
+    
+    Returns:
+        (edge_indices_in_MST, total_cost): The edge IDs included in the MST and their combined weight.
+    """
     if not graph.nodes:
         return [], 0.0
     start = start if start is not None else next(iter(graph.nodes))

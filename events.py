@@ -23,13 +23,24 @@ class EventBus:
         self.active: List[tuple[Event, int]] = []  # (event, ticks_remaining)
 
     def subscribe(self, event_name: str, fn: Callable[[Event], None]) -> None:
+        """Registers a callback for when a specific event (or '*') is emitted.
+        
+        Time Complexity: O(1) amortized.
+        """
         self._subscribers.setdefault(event_name, []).append(fn)
 
     def subscribe_expire(self, fn: Callable[[Event], None]) -> None:
-        """Called when an event's duration ends — subsystems use this to recover."""
+        """Registers a callback for when an event's duration ends so subsystems can recover.
+        
+        Time Complexity: O(1) amortized.
+        """
         self._expire_subscribers.append(fn)
 
     def emit(self, event: Event) -> None:
+        """Broadcasts an event to all registered listeners and starts its timer.
+        
+        Time Complexity: O(S) where S is the number of subscribed callbacks for this event.
+        """
         self.history.append(event)
         self.active.append((event, event.duration_ticks))
         for fn in self._subscribers.get(event.name, []):
@@ -38,7 +49,11 @@ class EventBus:
             fn(event)
 
     def tick(self) -> None:
-        """Advance active-event timers; expire events when their duration runs out."""
+        """Advances active-event timers and triggers expiration callbacks when durations elapse.
+        
+        Time Complexity: O(A + E*S) where A is active events, E is expired events this tick, 
+        and S is the number of expire subscribers.
+        """
         new_active = []
         for ev, remaining in self.active:
             remaining -= 1

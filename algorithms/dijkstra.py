@@ -15,7 +15,13 @@ from .graph import Graph, Node
 
 
 def dijkstra(graph: Graph, source: Node) -> Tuple[Dict[Node, float], Dict[Node, Node | None]]:
-    """Return (distances, predecessors) from source. O((V+E) log V)."""
+    """Calculates the shortest paths from a source node to all other reachable nodes.
+    
+    Time Complexity: O((V + E) log V) where V is vertices and E is edges.
+    
+    Returns:
+        (distances, predecessors): Two dictionaries mapping nodes to their shortest distance and previous node.
+    """
     dist: Dict[Node, float] = {n: float("inf") for n in graph.nodes}
     prev: Dict[Node, Node | None] = {n: None for n in graph.nodes}
     dist[source] = 0.0
@@ -34,7 +40,10 @@ def dijkstra(graph: Graph, source: Node) -> Tuple[Dict[Node, float], Dict[Node, 
 
 
 def reconstruct_path(prev: Dict[Node, Node | None], target: Node) -> List[Node]:
-    """Walk predecessors back to the source."""
+    """Walks the predecessor dictionary backward from the target to build the route sequence.
+    
+    Time Complexity: O(V) where V is the maximum possible length of the path.
+    """
     path: List[Node] = []
     cur = target
     while cur is not None:

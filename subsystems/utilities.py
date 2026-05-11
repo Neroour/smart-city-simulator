@@ -28,6 +28,13 @@ class UtilitiesSubsystem:
         self.recompute()
 
     def recompute(self) -> None:
+        """Re-calculates the Minimum Spanning Tree for the utility graph.
+        
+        Runs both Prim's and Kruskal's algorithms to ensure identical results
+        as a correctness cross-check required by the simulation specs.
+        
+        Time Complexity: O(E log V) for Prim + O(E log E) for Kruskal.
+        """
         g = self.world.utility_graph
         self.prim_edges, self.prim_cost = prim_mst(g)
         self.kruskal_edges, self.kruskal_cost = kruskal_mst(g)
@@ -36,6 +43,14 @@ class UtilitiesSubsystem:
         return abs(self.prim_cost - self.kruskal_cost) < 1e-6
 
     def tick(self) -> None:
+        """Evaluates infrastructure coverage at the current time step.
+        
+        Calculates coverage by performing a Breadth-First Search (BFS) starting from
+        all production sites (power plants, water plants, fiber hubs) traversing
+        only the active (un-closed) edges in the computed MST.
+        
+        Time Complexity: O(V + E) for the BFS traversal across the utility graph.
+        """
         # Coverage = fraction of districts reachable via active MST edges from
         # at least one production site.
         g = self.world.utility_graph
@@ -71,6 +86,10 @@ class UtilitiesSubsystem:
         }
 
     def on_event(self, event) -> None:
+        """Triggered by the EventBus to process infrastructure outages.
+        
+        Time Complexity: O(E log E) due to calling `self.recompute()` to rebuild the MST.
+        """
         p = event.payload
         if "disabled_utilities" in p and "_disabled_utility_edges" not in p:
             n = p["disabled_utilities"]
@@ -83,6 +102,10 @@ class UtilitiesSubsystem:
             self.recompute()  # repair plan: pick next-best edges
 
     def on_event_expire(self, event) -> None:
+        """Re-opens utility edges when a disruption event ends.
+        
+        Time Complexity: O(E log E) due to calling `self.recompute()`.
+        """
         p = event.payload
         if "_disabled_utility_edges" in p:
             for i in p["_disabled_utility_edges"]:

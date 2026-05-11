@@ -18,7 +18,11 @@ def nearest_unit_dispatch(
     units: Dict[str, Node],
     distances_from_units: Dict[str, Dict[Node, float]],
 ) -> Tuple[str | None, float]:
-    """Pick the closest available unit to an incident. Greedy by distance."""
+    """Pick the closest available unit to an incident. Greedy by shortest distance.
+    
+    Time Complexity: O(U) where U is the number of available units. Assumes distance 
+    lookups from `distances_from_units` dictionary take O(1) amortized.
+    """
     best_unit = None
     best_dist = float("inf")
     for unit, _ in units.items():
@@ -30,5 +34,9 @@ def nearest_unit_dispatch(
 
 
 def longest_queue_first(queues: Dict[Node, int], k: int) -> List[Node]:
-    """Return the k intersections with longest waiting queues (greedy priority)."""
+    """Return the k intersections with longest waiting queues (greedy priority).
+    
+    Time Complexity: O(Q log Q) where Q is the number of nodes in the queues dictionary, 
+    due to sorting.
+    """
     return [n for n, _ in sorted(queues.items(), key=lambda kv: -kv[1])[:k]]

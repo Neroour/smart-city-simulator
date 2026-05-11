@@ -40,6 +40,10 @@ from subsystems.resources import ResourcesSubsystem
 
 
 def build_simulation(seed: int = 7):
+    """Constructs the world graph and initializes all subsystems and the event bus.
+    
+    Time Complexity: O(U^2 log U) dominated by the world generation step.
+    """
     rng = random.Random(seed)
     world = generate_world(seed=seed)
 
@@ -63,6 +67,8 @@ def utility_overlays(utilities, world):
 
     We split the MST greedily by which production site each subtree is closest
     to — purely for visualization. The MST cost is unchanged.
+    
+    Time Complexity: O(E_mst) where E_mst is the number of edges in the Minimum Spanning Tree.
     """
     g = world.utility_graph
     mst = utilities.prim_edges
@@ -85,6 +91,11 @@ def utility_overlays(utilities, world):
 
 
 def headless(ticks: int) -> None:
+    """Runs the simulation without a UI for a specified number of ticks.
+    
+    Useful for CI tests and performance benchmarking.
+    Time Complexity: O(ticks * System_Tick_Complexity).
+    """
     world, transport, utilities, emergency, waste, resources, bus = build_simulation()
 
     # Verify Prim == Kruskal (spec: "verify they produce identical MST costs")
@@ -122,6 +133,10 @@ def headless(ticks: int) -> None:
 
 
 def interactive() -> None:
+    """Launches the Pygame and Tkinter interactive UI for the simulation.
+    
+    Runs indefinitely until the user closes the window.
+    """
     from ui.map_view import MapView
     from ui.dashboard import Dashboard
 

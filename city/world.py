@@ -47,6 +47,11 @@ def _euclid(a: Tuple[float, float], b: Tuple[float, float]) -> float:
 
 
 def generate_world(seed: int = 7) -> World:
+    """Procedurally generates the physical city graph and populates it with districts and utilities.
+    
+    Time Complexity: O(U^2 log U) where U is the number of utility nodes, due to finding 
+    the 4 nearest neighbors for the dense utility graph.
+    """
     rng = random.Random(seed)
     world = World(rng=rng)
 

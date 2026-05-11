@@ -57,11 +57,23 @@ class EmergencySubsystem:
         self.response_history = [25] * 5  # 25 ticks * 0.1 min/tick = 2.5 min
 
     def _maybe_spawn(self) -> None:
+        """Randomly generates new incidents based on the current spawn multiplier.
+        
+        Time Complexity: O(1) amortized.
+        """
         if self.rng.random() < self.base_spawn_chance * self.spawn_multiplier:
             node = self.rng.choice(list(self.world.road_graph.nodes.keys()))
             self.incidents.append(Incident(f"INC{len(self.incidents)}", node))
 
     def _dispatch_idle_units(self) -> None:
+        """Assigns the nearest idle emergency unit to unhandled incidents.
+        
+        Uses Dijkstra to find distances from idle units, then applies a greedy 
+        nearest-unit heuristic to pair units with incidents.
+        
+        Time Complexity: O(U * (V+E) log V) where U is the number of idle units, 
+        plus O(U * I) for the greedy dispatch matching where I is unhandled incidents.
+        """
         # Compute Dijkstra from each idle unit, then pick nearest unit per
         # unhandled incident (greedy).
         idle_units = {u.unit_id: u.location for u in self.units if u.status == "idle"}
@@ -92,6 +104,13 @@ class EmergencySubsystem:
                 idle_units.pop(chosen, None)
 
     def tick(self) -> None:
+        """Advances the simulation by one time step for emergency services.
+        
+        Spawns new incidents, dispatches units, updates vehicle positions, 
+        and records response times upon arrival.
+        
+        Time Complexity: O(U * (V+E) log V) dominated by the dispatch logic.
+        """
         self._maybe_spawn()
         self._dispatch_idle_units()
 
@@ -139,6 +158,10 @@ class EmergencySubsystem:
         ]
 
     def avg_response_minutes(self) -> float:
+        """Returns the rolling average of recent emergency response times.
+        
+        Time Complexity: O(1).
+        """
         if not self.response_history:
             return 0.0
         # one tick ~ 0.1 minute in our scale.
@@ -158,16 +181,28 @@ class EmergencySubsystem:
         }
 
     def _recompute_multipliers(self) -> None:
+        """Dynamically aggregates overlapping event effects to determine the spawn rate.
+        
+        Time Complexity: O(A) where A is the number of active events.
+        """
         self.spawn_multiplier = 1.0
         for ev in self.active_events:
             if "emergency_multiplier" in ev.payload:
                 self.spawn_multiplier = max(self.spawn_multiplier, ev.payload["emergency_multiplier"])
 
     def on_event(self, event) -> None:
+        """Triggered by the EventBus to process new emergency surges.
+        
+        Time Complexity: O(A) to recompute multipliers.
+        """
         self.active_events.append(event)
         self._recompute_multipliers()
 
     def on_event_expire(self, event) -> None:
+        """Removes an expired event and recalculates the dynamic spawn multiplier.
+        
+        Time Complexity: O(A) to remove and recompute.
+        """
         if event in self.active_events:
             self.active_events.remove(event)
         self._recompute_multipliers()

@@ -35,12 +35,16 @@ def knapsack_multidim(
     cap_personnel: int,
     cap_equipment: int,
 ) -> Tuple[float, List[Investment]]:
-    """Multi-dimensional 0/1 knapsack with 3 constraints.
+    """Multi-dimensional 0/1 knapsack with 3 constraints (Budget, Personnel, Equipment).
+    
+    Uses dynamic programming to find the optimal set of investments that maximizes value 
+    without exceeding any of the three capacity constraints.
 
-    O(n * cap_budget * cap_personnel * cap_equipment).
-    We keep the capacities small (capped in resources.py) so this stays fast.
-
-    Returns (best_value, chosen_items).
+    Time Complexity: O(N * B * P * E) where N is number of items, B is budget capacity, 
+    P is personnel capacity, and E is equipment capacity.
+    
+    Returns:
+        (best_value, chosen_items): The maximum value achieved and the list of investments chosen.
     """
     n = len(items)
     if n == 0 or cap_budget <= 0:
@@ -100,13 +104,18 @@ def multi_year_dp(
     years: int,
     candidates_by_year: List[List[Investment]],
 ) -> Tuple[float, List[Dict[str, float]]]:
-    """Multi-stage DP across `years` years.
+    """Multi-stage dynamic programming across a simulated timeline (e.g., 5 years).
 
     Strategy: for each year we run the multi-dimensional knapsack with that
     year's candidate list, then apply the ROI factor of every chosen investment
     to discount the *budget cost* of any candidate in that same department in
-    subsequent years.  This is the multi-stage extension the spec calls for
-    ("infrastructure built in Year 1 reduces costs in Years 2-5").
+    subsequent years. This satisfies the multi-stage requirement.
+    
+    Time Complexity: O(Y * N * B * P * E) where Y is years, N is max candidates per year, 
+    and B, P, E are the capacity constraints.
+    
+    Returns:
+        (total_value, plan): The cumulative value over all years, and a list of yearly spend breakdowns.
     """
     plan: List[Dict[str, float]] = []
     total_value = 0.0

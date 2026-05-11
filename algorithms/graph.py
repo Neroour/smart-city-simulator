@@ -22,6 +22,10 @@ class Edge:
     closed: bool = False
 
     def other(self, n: Node) -> Node:
+        """Returns the opposite end of the edge given one node.
+        
+        Time Complexity: O(1).
+        """
         return self.v if n == self.u else self.u
 
 
@@ -33,10 +37,21 @@ class Graph:
     adj: Dict[Node, List[int]] = field(default_factory=dict)  # node -> list of edge indices
 
     def add_node(self, n: Node, pos: Tuple[float, float]) -> None:
+        """Adds a node to the graph with its spatial coordinates.
+        
+        Time Complexity: O(1) amortized dictionary insertion.
+        """
         self.nodes[n] = pos
         self.adj.setdefault(n, [])
 
     def add_edge(self, u: Node, v: Node, weight: float, capacity: float = 0.0) -> int:
+        """Creates an undirected edge between two nodes and updates their adjacency lists.
+        
+        Time Complexity: O(1) amortized list append.
+        
+        Returns:
+            int: The index of the newly created edge in self.edges.
+        """
         idx = len(self.edges)
         self.edges.append(Edge(u, v, weight, capacity))
         self.adj.setdefault(u, []).append(idx)
@@ -44,6 +59,10 @@ class Graph:
         return idx
 
     def neighbors(self, n: Node) -> Iterable[Tuple[Node, Edge, int]]:
+        """Yields (neighbor_node, edge_object, edge_index) for all open edges connected to node n.
+        
+        Time Complexity: O(D) where D is the degree (number of incident edges) of node n.
+        """
         for idx in self.adj.get(n, []):
             e = self.edges[idx]
             if e.closed:
@@ -51,7 +70,9 @@ class Graph:
             yield e.other(n), e, idx
 
     def node_count(self) -> int:
+        """Time Complexity: O(1)."""
         return len(self.nodes)
 
     def edge_count(self) -> int:
+        """Time Complexity: O(1)."""
         return len(self.edges)

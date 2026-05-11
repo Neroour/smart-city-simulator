@@ -26,6 +26,11 @@ EVENT_STRESS = {
 
 
 def compute_kpis(transport, utilities, emergency, waste, resources, active_events=None) -> KPIs:
+    """Aggregates metrics from all subsystems into a single composite Health Score.
+    
+    Time Complexity: O(A) where A is the number of active events (due to stress penalty loop),
+    since reading pre-computed subsystem metrics takes O(1).
+    """
     k = KPIs()
     k.avg_commute_min = round(transport.last_avg_commute, 2)
     k.infra_coverage_pct = round(utilities.coverage_pct, 1)

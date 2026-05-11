@@ -52,6 +52,11 @@ class TransportationSubsystem:
 
     # --- Bus planning -------------------------------------------------
     def _plan_bus_routes(self) -> None:
+        """Determines bus routes and dynamically sizes the required fleet using bin packing.
+        
+        Time Complexity: O(D * (V+E) log V) where D is the number of depots. 
+        Bin packing adds O(R log R + R^2) where R is the number of routes.
+        """
         depots = self.world.bus_depots
         district_anchors = [f"{d.name}_I0" for d in self.world.districts]
         routes: List[List[str]] = []
@@ -100,6 +105,10 @@ class TransportationSubsystem:
 
     # --- Cars -------------------------------------------------------
     def _spawn_traffic(self, n: int) -> None:
+        """Randomly generates `n` car vehicles and computes their initial shortest paths.
+        
+        Time Complexity: O(n * (V+E) log V) since Dijkstra is run for each car.
+        """
         nodes = list(self.world.road_graph.nodes.keys())
         for i in range(n):
             src = self.rng.choice(nodes)
@@ -115,6 +124,14 @@ class TransportationSubsystem:
 
     # --- Tick -------------------------------------------------------
     def tick(self) -> None:
+        """Advances the simulation by one time step for transportation.
+        
+        Updates vehicle positions, respawns cars that reached their destinations, 
+        and recalculates the city's average commute KPI by sampling Dijkstra paths.
+        
+        Time Complexity: O(C * (V+E) log V) where C is the number of cars respawned 
+        this tick, plus O(3 * (V+E) log V) for the KPI sampling.
+        """
         # apply current traffic multiplier to edge weights
         for i, e in enumerate(self.world.road_graph.edges):
             e.weight = self.base_weights[i] * self.traffic_multiplier
@@ -173,6 +190,10 @@ class TransportationSubsystem:
         }
 
     def _recompute_multipliers(self) -> None:
+        """Dynamically aggregates overlapping event effects to determine the current system state.
+        
+        Time Complexity: O(A) where A is the number of active events.
+        """
         self.traffic_multiplier = 1.0
         self.bus_demand = list(self._baseline_bus_demand)
         for ev in self.active_events:
@@ -187,6 +208,10 @@ class TransportationSubsystem:
 
     # --- Event hooks -----------------------------------------------
     def on_event(self, event) -> None:
+        """Triggered when the EventBus broadcasts a new event.
+        
+        Time Complexity: O(E) to randomly sample edges for closure, plus O(A) to recompute multipliers.
+        """
         self.active_events.append(event)
         p = event.payload
         if "closed_roads" in p and "_closed_indices" not in p:
@@ -200,6 +225,10 @@ class TransportationSubsystem:
         self._recompute_multipliers()
 
     def on_event_expire(self, event) -> None:
+        """Triggered when an active event expires. Removes its effects and re-evaluates overlapping state.
+        
+        Time Complexity: O(C) to reopen closed edges, plus O(A) to recompute multipliers.
+        """
         if event in self.active_events:
             self.active_events.remove(event)
         p = event.payload
@@ -209,7 +238,10 @@ class TransportationSubsystem:
         self._recompute_multipliers()
 
     def reset(self) -> None:
-        """Restore everything to baseline."""
+        """Restore everything to baseline.
+        
+        Time Complexity: O(E) to iterate over and reopen all edges.
+        """
         self.active_events.clear()
         for e in self.world.road_graph.edges:
             e.closed = False

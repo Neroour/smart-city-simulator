@@ -50,6 +50,14 @@ class WasteSubsystem:
         self._spawn_trucks()
 
     def _spawn_trucks(self) -> None:
+        """Determines the required fleet size and generates multi-stop collection routes.
+        
+        Uses First-Fit-Decreasing bin packing to group districts by waste volume,
+        then runs Dijkstra to construct a continuous path visiting all districts in each bin.
+        
+        Time Complexity: O(D log D + D^2) for bin packing + O(T * S * (V+E) log V) 
+        where D is districts, T is trucks (bins), and S is stops per truck.
+        """
         bins_ = first_fit_decreasing(self.daily_volume, self.truck_capacity)
         depots = self.world.garbage_depots
         idx = 0
@@ -89,6 +97,13 @@ class WasteSubsystem:
             idx += 1
 
     def tick(self) -> None:
+        """Advances the simulation by one time step for waste management.
+        
+        Moves active trucks along their collection routes and computes the city's 
+        overall collection efficiency metric.
+        
+        Time Complexity: O(T) where T is the number of active trucks.
+        """
         active_trucks = max(1, int(round(len(self.trucks) * self.available_trucks_pct)))
         for ti, t in enumerate(self.trucks[:active_trucks]):
             if len(t.path) < 2:
@@ -114,6 +129,10 @@ class WasteSubsystem:
         }
 
     def _recompute_multipliers(self) -> None:
+        """Dynamically aggregates overlapping event effects to determine fleet availability and demand.
+        
+        Time Complexity: O(A) where A is the number of active events.
+        """
         self.available_trucks_pct = 1.0
         self.daily_volume = list(self._baseline_volume)
         for ev in self.active_events:
@@ -127,10 +146,18 @@ class WasteSubsystem:
         )
 
     def on_event(self, event) -> None:
+        """Triggered by the EventBus to process strikes or waste surges.
+        
+        Time Complexity: O(A) to recompute multipliers.
+        """
         self.active_events.append(event)
         self._recompute_multipliers()
 
     def on_event_expire(self, event) -> None:
+        """Removes an expired event and recalculates dynamic effects.
+        
+        Time Complexity: O(A) to remove and recompute.
+        """
         if event in self.active_events:
             self.active_events.remove(event)
         self._recompute_multipliers()

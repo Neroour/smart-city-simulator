@@ -59,6 +59,10 @@ class ResourcesSubsystem:
         self.utilization = 100.0 * spent0 / max(self.yearly_budget, 1)
 
     def tick(self) -> None:
+        """Gradually adjusts the UI utilization metric toward the DP plan's average.
+        
+        Time Complexity: O(Y) where Y is the number of years in the plan.
+        """
         # Slowly drift utilization towards the plan's avg utilization
         if not self.plan:
             return
@@ -67,9 +71,11 @@ class ResourcesSubsystem:
         self.utilization = 0.95 * self.utilization + 0.05 * target
 
     def stacked_data(self):
-        """Return arrays for matplotlib stacked area chart.
+        """Returns structured data arrays for the Matplotlib stacked area chart.
 
         Shape: x = years (1..N), y = dict[dept] -> list of yearly spend.
+        
+        Time Complexity: O(Y * D) where Y is years and D is departments.
         """
         years = list(range(1, self.years + 1))
         dp_y = {d: [year.get(d, 0.0) for year in self.plan] for d in DEPARTMENTS}
@@ -77,7 +83,10 @@ class ResourcesSubsystem:
         return years, dp_y, base_y
 
     def projected_kpi_curve(self) -> List[float]:
-        """Cumulative projected KPI improvement per year — for the curve overlay."""
+        """Calculates cumulative projected KPI improvement per year for the curve overlay.
+        
+        Time Complexity: O(Y) where Y is the number of years.
+        """
         cum = 0.0
         curve = []
         # Re-use plan_value distributed proportionally to each year's spend
