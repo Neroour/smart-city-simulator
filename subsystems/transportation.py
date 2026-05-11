@@ -7,7 +7,7 @@ Algorithms used:
 from __future__ import annotations
 import random
 from dataclasses import dataclass, field
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Any
 
 from algorithms.dijkstra import dijkstra, reconstruct_path
 from algorithms.bin_packing import first_fit_decreasing, fleet_comparison
@@ -32,6 +32,7 @@ class TransportationSubsystem:
     bus_routes: List[List[str]] = field(default_factory=list)
     base_weights: Dict[int, float] = field(default_factory=dict)
     traffic_multiplier: float = 1.0
+    active_events: List[Any] = field(default_factory=list)
 
     # Bin-packing fleet stats surfaced in the dashboard
     bus_demand: List[float] = field(default_factory=list)
@@ -171,43 +172,45 @@ class TransportationSubsystem:
             "traffic_multiplier": self.traffic_multiplier,
         }
 
+    def _recompute_multipliers(self) -> None:
+        self.traffic_multiplier = 1.0
+        self.bus_demand = list(self._baseline_bus_demand)
+        for ev in self.active_events:
+            p = ev.payload
+            if "traffic_slowdown" in p:
+                self.traffic_multiplier = max(self.traffic_multiplier, p["traffic_slowdown"])
+            if "passenger_surge" in p:
+                self.bus_demand = [d * p["passenger_surge"] for d in self.bus_demand]
+        self.greedy_buses, self.optimal_buses = fleet_comparison(
+            self.bus_demand, self.bus_capacity
+        )
+
     # --- Event hooks -----------------------------------------------
     def on_event(self, event) -> None:
+        self.active_events.append(event)
         p = event.payload
-        if "closed_roads" in p:
+        if "closed_roads" in p and "_closed_indices" not in p:
             edges = self.world.road_graph.edges
-            n = min(p["closed_roads"], len(edges))
-            indices = self.rng.sample(range(len(edges)), n)
+            open_edges = [i for i, e in enumerate(edges) if not e.closed]
+            n = min(p["closed_roads"], len(open_edges))
+            indices = self.rng.sample(open_edges, n)
             event.payload["_closed_indices"] = indices  # remember for recovery
             for i in indices:
                 edges[i].closed = True
-        if "traffic_slowdown" in p:
-            self.traffic_multiplier = max(self.traffic_multiplier, p["traffic_slowdown"])
-        if "passenger_surge" in p:
-            self.bus_demand = [d * p["passenger_surge"] for d in self.bus_demand]
-            self.greedy_buses, self.optimal_buses = fleet_comparison(
-                self.bus_demand, self.bus_capacity
-            )
+        self._recompute_multipliers()
 
     def on_event_expire(self, event) -> None:
+        if event in self.active_events:
+            self.active_events.remove(event)
         p = event.payload
         if "_closed_indices" in p:
             for i in p["_closed_indices"]:
                 self.world.road_graph.edges[i].closed = False
-        if "traffic_slowdown" in p:
-            self.traffic_multiplier = 1.0
-        if "passenger_surge" in p:
-            self.bus_demand = list(self._baseline_bus_demand)
-            self.greedy_buses, self.optimal_buses = fleet_comparison(
-                self.bus_demand, self.bus_capacity
-            )
+        self._recompute_multipliers()
 
     def reset(self) -> None:
         """Restore everything to baseline."""
+        self.active_events.clear()
         for e in self.world.road_graph.edges:
             e.closed = False
-        self.traffic_multiplier = 1.0
-        self.bus_demand = list(self._baseline_bus_demand)
-        self.greedy_buses, self.optimal_buses = fleet_comparison(
-            self.bus_demand, self.bus_capacity
-        )
+        self._recompute_multipliers()

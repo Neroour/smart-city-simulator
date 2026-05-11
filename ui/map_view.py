@@ -396,16 +396,18 @@ class MapView:
                 )
             self.screen.blit(s, (cx - radius - 3, cy - radius - 3))
 
-    # ------------- legend (in-map) -----------------
     def _draw_legend(self) -> None:
         """Compact legend in the bottom-left so the user can read symbols at a glance."""
         items = [
-            ("Bus / Vehicle",   (255, 200, 60), "rect"),
+            ("Bus",             (255, 200, 60), "rect"),
+            ("Car",             (210, 210, 210),"circle"),
             ("Closed road",     (255, 90, 50),  "x"),
             ("Power line",      (235, 90, 90),  "line"),
             ("Water main",      (80, 150, 240), "line"),
-            ("Fiber",           (110, 220, 140),"line"),
-            ("Ambulance / Fire",(255, 240, 80), "circle"),
+            ("Fiber line",      (110, 220, 140),"line"),
+            ("Utility Hub",     (220, 220, 220),"diamond"),
+            ("Ambulance",       (255, 240, 80), "amb_icon"),
+            ("Fire Truck",      (255, 120, 60), "fire_icon"),
             ("Incident",        (255, 80, 80),  "ring"),
             ("Garbage truck",   (90, 200, 120), "rect"),
         ]
@@ -441,6 +443,12 @@ class MapView:
                                  (cx_icon + 4, cy_icon + 4), 2)
                 pygame.draw.line(self.screen, color, (cx_icon + 4, cy_icon - 4),
                                  (cx_icon - 4, cy_icon + 4), 2)
+            elif kind == "diamond":
+                self._draw_diamond((cx_icon, cy_icon), 5, color)
+            elif kind == "amb_icon":
+                self._draw_emergency_icon((cx_icon, cy_icon), "+", color)
+            elif kind == "fire_icon":
+                self._draw_emergency_icon((cx_icon, cy_icon), "F", color)
             self.screen.blit(self.font_small.render(label, True, COL_TEXT),
                              (cx_icon + 14, y + 1))
             y += line_h

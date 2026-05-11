@@ -72,14 +72,14 @@ class UtilitiesSubsystem:
 
     def on_event(self, event) -> None:
         p = event.payload
-        if "disabled_utilities" in p:
+        if "disabled_utilities" in p and "_disabled_utility_edges" not in p:
             n = p["disabled_utilities"]
             usable = [i for i in self.prim_edges if not self.world.utility_graph.edges[i].closed]
             disabled = usable[:n]
             event.payload["_disabled_utility_edges"] = disabled
             for i in disabled:
                 self.world.utility_graph.edges[i].closed = True
-            self.disabled_substations += n
+            self.disabled_substations += len(disabled)
             self.recompute()  # repair plan: pick next-best edges
 
     def on_event_expire(self, event) -> None:

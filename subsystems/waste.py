@@ -6,7 +6,7 @@ Algorithms used:
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import List, Dict
+from typing import List, Dict, Any
 import random
 
 from algorithms.dijkstra import dijkstra, reconstruct_path
@@ -38,6 +38,7 @@ class WasteSubsystem:
     optimal_trucks: int = 0
     available_trucks_pct: float = 1.0
     collection_efficiency: float = 100.0
+    active_events: List[Any] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         # Daily volume per district (in cubic meters)
@@ -112,27 +113,30 @@ class WasteSubsystem:
             "efficiency_pct": round(self.collection_efficiency, 1),
         }
 
+    def _recompute_multipliers(self) -> None:
+        self.available_trucks_pct = 1.0
+        self.daily_volume = list(self._baseline_volume)
+        for ev in self.active_events:
+            p = ev.payload
+            if "waste_truck_loss" in p:
+                self.available_trucks_pct = min(self.available_trucks_pct, 1.0 - p["waste_truck_loss"])
+            if "waste_surge" in p:
+                self.daily_volume = [v * p["waste_surge"] for v in self.daily_volume]
+        self.greedy_trucks, self.optimal_trucks = fleet_comparison(
+            self.daily_volume, self.truck_capacity
+        )
+
     def on_event(self, event) -> None:
-        p = event.payload
-        if "waste_truck_loss" in p:
-            self.available_trucks_pct = min(self.available_trucks_pct, 1.0 - p["waste_truck_loss"])
-        if "waste_surge" in p:
-            self.daily_volume = [v * p["waste_surge"] for v in self.daily_volume]
-            self.greedy_trucks, self.optimal_trucks = fleet_comparison(
-                self.daily_volume, self.truck_capacity
-            )
+        self.active_events.append(event)
+        self._recompute_multipliers()
 
     def on_event_expire(self, event) -> None:
-        p = event.payload
-        if "waste_truck_loss" in p:
-            self.available_trucks_pct = 1.0
-        if "waste_surge" in p:
-            self.daily_volume = list(self._baseline_volume)
-            self.greedy_trucks, self.optimal_trucks = fleet_comparison(
-                self.daily_volume, self.truck_capacity
-            )
+        if event in self.active_events:
+            self.active_events.remove(event)
+        self._recompute_multipliers()
 
     def reset(self) -> None:
+        self.active_events.clear()
         self.available_trucks_pct = 1.0
         self.daily_volume = list(self._baseline_volume)
         self.greedy_trucks, self.optimal_trucks = fleet_comparison(
