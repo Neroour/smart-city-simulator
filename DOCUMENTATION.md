@@ -30,7 +30,8 @@ Generates the foundational data structures:
 Facilitates system-wide disruptions:
 - Operates on a pub-sub model where all 5 subsystems subscribe to a `*` (wildcard) event listener.
 - **Cascading Effects**: Pre-baked events like `Major Flood`, `Power Outage`, `Rush Hour`, `Festival`, and `Sanitation Strike` carry payloads that directly modify the state of multiple subsystems at once (e.g., closing road edges and increasing emergency spawn rates).
-- **Expiration**: Events are instantiated with a `duration_ticks` attribute. The `tick()` method decrements this timer and triggers `subscribe_expire` hooks so subsystems can repair themselves (e.g., reopening roads).
+- **Overlap Handling**: Subsystems maintain an internal list of active events (`active_events`). When multiple events overlap, their effects are dynamically recalculated (e.g., rate multipliers take the maximum, volume surges are compounded). This prevents state corruption when events expire out of order.
+- **Expiration**: Events are instantiated with a `duration_ticks` attribute. The `tick()` method decrements this timer and triggers `subscribe_expire` hooks so subsystems can repair themselves (e.g., reopening roads) and seamlessly fall back to the next highest active event state.
 
 ### KPI Computation (`kpis.py`)
 Calculates the performance of the city at every simulation tick:
@@ -110,6 +111,7 @@ All implementations reside in the `algorithms/` module. The project specifically
 A custom renderer translating the abstract graphs into a visual simulation:
 - **Layers**: 5 distinctly colored layers matching the subsystems (Yellow for Transport, Multi-color lines for Utilities, Red for Emergency, Green for Waste, Purple halo for Resource heatmaps).
 - **Live Activity**: Renders vehicle positions interpolating between graph nodes based on tick progress. Dynamically animates pulsing incident rings and closed-road barricade markers.
+- **Legend & Feedback**: A compact bottom-left legend identifies all mapped entities including specific vehicle types (cars vs buses, ambulances vs fire trucks), utility plants (diamonds), and dynamic state markers.
 - **Interactivity**: Includes a right-side control panel with checkboxes for layer visibility and sliders for independent alpha-opacity control. Clicking a layer's label triggers a "drilldown request" to the dashboard.
 
 ### 5.2 Tkinter Dashboard (`ui/dashboard.py`)

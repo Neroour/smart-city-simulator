@@ -77,7 +77,7 @@ smart_city/
 
 ### Cascading event presets
 
-Each event ripples through every subsystem on the same tick:
+Each event ripples through every subsystem on the same tick. The subsystems track overlapping events dynamically, ensuring cascading multipliers compound correctly and revert gracefully as events expire.
 
 * **Major Flood** — closes 8 roads, disables 3 utility lines, triples emergency calls
 * **Power Outage** — disables 2 utility lines, slows traffic 1.4×
